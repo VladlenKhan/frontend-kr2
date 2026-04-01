@@ -1,27 +1,31 @@
 import { Link } from 'react-router-dom';
 
-export default function Navbar({ user }) {
+export default function Navbar({ user, onLogout }) {
   const logout = () => {
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
+    onLogout?.();
     window.location.href = '/login';
   };
 
   return (
-    <nav>
-      <Link to="/">Home</Link>
+    <nav className="main-nav">
+      <Link className="brand" to="/">KR2 Sneakers</Link>
       {user ? (
-        <>
-          <span style={{ marginLeft: '20px' }}>{user.username} ({user.role})</span>
-          {user.role === 'admin' && <Link to="/admin" style={{ marginLeft: '10px' }}>Admin</Link>}
-          {user.role === 'user' && <Link to="/cart" style={{ marginLeft: '10px' }}>Cart</Link>}
-          <button onClick={logout} style={{ marginLeft: '20px' }}>Logout</button>
-        </>
+        <div className="nav-links">
+          <Link to="/">Главная</Link>
+          {user.role === 'user' && <Link to="/cart">Корзина</Link>}
+          {user.role === 'admin' && <Link to="/admin">Админ</Link>}
+          <Link to="/profile">Профиль</Link>
+          <span className="nav-user">{user.username} ({user.role})</span>
+          <button onClick={logout}>Выйти</button>
+        </div>
       ) : (
-        <>
-          <Link to="/login" style={{ marginLeft: '10px' }}>Login</Link>
-          <Link to="/register" style={{ marginLeft: '10px' }}>Register</Link>
-        </>
+        <div className="nav-links">
+          <Link to="/">Главная</Link>
+          <Link to="/login">Вход</Link>
+          <Link to="/register">Регистрация</Link>
+        </div>
       )}
     </nav>
   );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { registerUser } from '../api/api';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 export default function Register() {
   const [username, setUsername] = useState('');
@@ -11,6 +11,7 @@ export default function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setMsg('');
     const res = await registerUser({ username, password, role });
     if (res.message) {
       navigate('/login'); // перенаправление после успешной регистрации
@@ -20,20 +21,24 @@ export default function Register() {
   };
 
   return (
-    <div className="form">
-      <h1>Register</h1>
-      <form onSubmit={handleSubmit}>
-        <input placeholder="Username" value={username} onChange={e => setUsername(e.target.value)} required />
-        <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required />
-        <br />
-        <select value={role} onChange={e => setRole(e.target.value)}>
-          <option value="user">User</option>
-          <option value="admin">Admin</option>
-        </select>
-        <br />
-        <button type="submit">Register</button>
-      </form>
-      <p>{msg}</p>
+    <div className="auth-page">
+      <div className="form auth-card">
+        <h1>Регистрация</h1>
+        <p className="auth-subtitle">Создай аккаунт и собирай свой идеальный дроп.</p>
+        <form onSubmit={handleSubmit}>
+          <input placeholder="Username" value={username} onChange={e => setUsername(e.target.value)} required />
+          <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required />
+          <select value={role} onChange={(e) => setRole(e.target.value)} aria-label="Role">
+            <option value="user">User</option>
+            <option value="admin">Admin</option>
+          </select>
+          <button type="submit">Создать аккаунт</button>
+        </form>
+        <p className="auth-alt">
+          Уже есть аккаунт? <Link to="/login">Войти</Link>
+        </p>
+        {msg && <p>{msg}</p>}
+      </div>
     </div>
   );
 }

@@ -5,9 +5,11 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const swaggerJsdoc = require('swagger-jsdoc');
 const swaggerUi = require('swagger-ui-express');
+const path = require('path');
+const sqlite3 = require('sqlite3').verbose();
 
 const app = express();
-const PORT = 3001;
+const PORT = 3002;
 
 app.use(cors());
 app.use(express.json());
@@ -16,8 +18,41 @@ app.use(express.json());
 const JWT_SECRET = 'secret123';
 const REFRESH_SECRET = 'refresh123';
 
+// ==================== DB (SQLite) ====================
+const DB_PATH = path.join(__dirname, 'db.sqlite');
+const db = new sqlite3.Database(DB_PATH);
+
+function dbRun(sql, params = []) {
+    return new Promise((resolve, reject) => {
+        db.run(sql, params, function (err) {
+            if (err) return reject(err);
+            resolve(this);
+        });
+    });
+}
+
+function dbGet(sql, params = []) {
+    return new Promise((resolve, reject) => {
+        db.get(sql, params, (err, row) => {
+            if (err) return reject(err);
+            resolve(row);
+        });
+    });
+}
+
+async function initDb() {
+    await dbRun(`
+        CREATE TABLE IF NOT EXISTS users (
+            id TEXT PRIMARY KEY,
+            username TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'user',
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )
+    `);
+}
+
 // ==================== DATA ====================
-let users = [];
 let refreshTokens = [];
 
 let sneakers = [
@@ -88,43 +123,52 @@ function adminOnly(req, res, next) {
 
 // регистрация
 app.post('/api/auth/register', async (req, res) => {
-    const { username, password } = req.body;
+    try {
+        const { username, password, role } = req.body;
+        if (!username || !password) return res.status(400).json({ error: 'Введите username и password' });
 
-    if (users.find(u => u.username === username)) {
-        return res.status(400).json({ error: 'Пользователь уже существует' });
+        const normalizedRole = role === 'admin' || role === 'user' ? role : 'user';
+
+        const existing = await dbGet('SELECT id FROM users WHERE username = ?', [username]);
+        if (existing) return res.status(400).json({ error: 'Пользователь уже существует' });
+
+        const hashed = await bcrypt.hash(password, 10);
+        const id = nanoid();
+        await dbRun(
+            'INSERT INTO users (id, username, password_hash, role) VALUES (?, ?, ?, ?)',
+            [id, username, hashed, normalizedRole]
+        );
+
+        res.json({ message: 'Регистрация успешна' });
+    } catch (e) {
+        res.status(500).json({ error: 'Ошибка сервера' });
     }
-
-    const hashed = await bcrypt.hash(password, 5);
-
-    const user = {
-        id: nanoid(),
-        username,
-        password: hashed,
-        role: 'user'
-    };
-
-    users.push(user);
-
-    res.json({ message: 'Регистрация успешна' });
 });
 
 // логин
 app.post('/api/auth/login', async (req, res) => {
-    const { username, password } = req.body;
+    try {
+        const { username, password } = req.body;
+        if (!username || !password) return res.status(400).json({ error: 'Введите username и password' });
 
-    const user = users.find(u => u.username === username);
-    if (!user) return res.status(400).json({ error: 'Неверные данные' });
+        const user = await dbGet(
+            'SELECT id, username, password_hash as passwordHash, role FROM users WHERE username = ?',
+            [username]
+        );
+        if (!user) return res.status(400).json({ error: 'Неверные данные' });
 
-    const valid = await bcrypt.compare(password, user.password);
-    if (!valid) return res.status(400).json({ error: 'Неверные данные' });
+        const valid = await bcrypt.compare(password, user.passwordHash);
+        if (!valid) return res.status(400).json({ error: 'Неверные данные' });
 
-    const tokens = generateTokens(user);
-
-    res.json(tokens);
+        const tokens = generateTokens({ id: user.id, username: user.username, role: user.role });
+        res.json(tokens);
+    } catch (e) {
+        res.status(500).json({ error: 'Ошибка сервера' });
+    }
 });
 
 // refresh
-app.post('/api/auth/refresh', (req, res) => {
+app.post('/api/auth/refresh', async (req, res) => {
     const { refreshToken } = req.body;
 
     if (!refreshToken || !refreshTokens.includes(refreshToken)) {
@@ -133,7 +177,8 @@ app.post('/api/auth/refresh', (req, res) => {
 
     try {
         const userData = jwt.verify(refreshToken, REFRESH_SECRET);
-        const user = users.find(u => u.id === userData.id);
+        const user = await dbGet('SELECT id, username, role FROM users WHERE id = ?', [userData.id]);
+        if (!user) return res.status(401).json({ error: 'Нет доступа' });
 
         const tokens = generateTokens(user);
         res.json(tokens);
@@ -189,7 +234,15 @@ app.get('/api/me', authMiddleware, (req, res) => {
 
 // ==================== START ====================
 
-app.listen(PORT, () => {
-    console.log(`🚀 http://localhost:${PORT}`);
-    console.log(`📖 Swagger: http://localhost:${PORT}/api-docs`);
-});
+initDb()
+    .then(() => {
+        app.listen(PORT, () => {
+            console.log(`🚀 http://localhost:${PORT}`);
+            console.log(`📖 Swagger: http://localhost:${PORT}/api-docs`);
+            console.log(`🗄️ SQLite: ${DB_PATH}`);
+        });
+    })
+    .catch((e) => {
+        console.error('DB init failed', e);
+        process.exit(1);
+    });

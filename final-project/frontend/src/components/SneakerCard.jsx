@@ -18,7 +18,7 @@ export default function SneakerCard({ sneaker, user }) {
       <p>{sneaker.description}</p>
       <p className="price">{sneaker.price}₽</p>
       {user?.role === 'user' && (
-        <button onClick={addToCart} style={{ background: liked ? 'red' : '#ff4500', color: '#fff' }}>
+        <button className={`wishlist-btn ${liked ? 'liked' : ''}`} onClick={addToCart}>
           ♥
         </button>
       )}

@@ -1,4 +1,4 @@
-const BASE_URL = 'http://localhost:3001';
+const BASE_URL = 'http://localhost:3002';
 
 export const fetchSneakers = async () => {
   const res = await fetch(`${BASE_URL}/api/sneakers`);
@@ -11,6 +11,25 @@ export const createSneaker = async (data) => {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(data)
+  });
+  return res.json();
+};
+
+export const updateSneaker = async (id, data) => {
+  const token = localStorage.getItem('accessToken');
+  const res = await fetch(`${BASE_URL}/api/sneakers/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(data)
+  });
+  return res.json();
+};
+
+export const deleteSneaker = async (id) => {
+  const token = localStorage.getItem('accessToken');
+  const res = await fetch(`${BASE_URL}/api/sneakers/${id}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` }
   });
   return res.json();
 };
