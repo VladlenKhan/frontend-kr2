@@ -1,0 +1,81 @@
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: #0f0f0f;
+  color: #fff;
+  margin: 0;
+}
+
+.auth-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #111, #1a1a1a);
+}
+
+.auth-card {
+  background: #1f1f1f;
+  padding: 40px 35px;
+  border-radius: 20px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+  transition: transform 0.3s ease;
+}
+
+.auth-card:hover {
+  transform: translateY(-8px);
+}
+
+.auth-card h2 {
+  font-size: 28px;
+  margin-bottom: 8px;
+  color: #fff;
+}
+
+.auth-card p {
+  color: #aaa;
+  margin-bottom: 30px;
+}
+
+.auth-input {
+  width: 90%;
+  padding: 14px 16px;
+  margin: 12px 0;
+  background: #2a2a2a;
+  border: none;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 16px;
+}
+
+.auth-input:focus {
+  outline: none;
+  background: #333;
+  box-shadow: 0 0 0 3px rgba(230, 57, 57, 0.3);
+}
+
+.auth-button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 15px;
+  background: #e63939;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.auth-button:hover {
+  background: #c22a2a;
+  transform: scale(1.03);
+}
+
+.error {
+  color: #ff6b6b;
+  margin: 10px 0;
+}
